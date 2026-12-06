@@ -54,9 +54,11 @@ static void engine_reset(IBusEngine *engine);
 static void engine_enable(IBusEngine *engine);
 static void engine_disable(IBusEngine *engine);
 static void engine_candidate_clicked(IBusEngine *engine, guint index, guint button, guint state);
+static void engine_property_activate(IBusEngine *engine, const gchar *prop_name, guint prop_state);
 static void engine_set_surrounding_text(IBusEngine *engine, IBusText *text, guint cursor_pos, guint anchor_pos);
 static void engine_set_content_type(IBusEngine *engine, guint purpose, guint hints);
 
+static void update_input_mode_property(BanglaLekhiIBusEngine *self);
 static void update_preedit_and_lookup_table(BanglaLekhiIBusEngine *self);
 static void commit_current_composition(BanglaLekhiIBusEngine *self, guint candidate_idx);
 static void reset_engine_state(BanglaLekhiIBusEngine *self);
@@ -248,6 +250,24 @@ static void bangla_lekhi_ibus_engine_init(BanglaLekhiIBusEngine *self) {
     self->table = ibus_lookup_table_new(9, 0, TRUE, TRUE);
     g_object_ref_sink(self->table);
     ibus_lookup_table_set_orientation(self->table, IBUS_ORIENTATION_VERTICAL);
+
+    self->input_mode_prop = ibus_property_new(
+        "InputMode",
+        PROP_TYPE_NORMAL,
+        ibus_text_new_from_static_string("Mode: বাংলা (Bangla)"),
+        NULL,
+        ibus_text_new_from_static_string("Switch between Bangla and English mode"),
+        TRUE,
+        TRUE,
+        PROP_STATE_UNCHECKED,
+        NULL
+    );
+    ibus_property_set_symbol(self->input_mode_prop, ibus_text_new_from_static_string("bn"));
+    g_object_ref_sink(self->input_mode_prop);
+
+    self->prop_list = ibus_prop_list_new();
+    g_object_ref_sink(self->prop_list);
+    ibus_prop_list_append(self->prop_list, self->input_mode_prop);
     self->is_composing = FALSE;
     self->alt_gr_active = FALSE;
     self->showing_clipboard_history = FALSE;
@@ -275,6 +295,16 @@ static void bangla_lekhi_ibus_engine_finalize(GObject *object) {
         self->table = NULL;
     }
 
+    if (self->input_mode_prop) {
+        g_object_unref(self->input_mode_prop);
+        self->input_mode_prop = NULL;
+    }
+
+    if (self->prop_list) {
+        g_object_unref(self->prop_list);
+        self->prop_list = NULL;
+    }
+
     g_clear_pointer(&self->selected_text, g_free);
 
     G_OBJECT_CLASS(bangla_lekhi_ibus_engine_parent_class)->finalize(object);
@@ -293,12 +323,38 @@ static void bangla_lekhi_ibus_engine_class_init(BanglaLekhiIBusEngineClass *klas
     engine_class->enable = engine_enable;
     engine_class->disable = engine_disable;
     engine_class->candidate_clicked = engine_candidate_clicked;
+    engine_class->property_activate = engine_property_activate;
     engine_class->set_surrounding_text = engine_set_surrounding_text;
     engine_class->set_content_type = engine_set_content_type;
 }
 
 void bangla_lekhi_ibus_engine_register_type(IBusFactory *factory) {
     ibus_factory_add_engine(factory, "bangla-lekhi", BANGLA_LEKHI_TYPE_ENGINE);
+}
+
+/* Helper: sync top-bar InputMode property with current engine mode */
+static void update_input_mode_property(BanglaLekhiIBusEngine *self) {
+    if (!self->input_mode_prop) {
+        return;
+    }
+    BanglaLekhiMode mode = bangla_lekhi_engine_get_mode(self->core);
+    if (mode == BANGLA_LEKHI_MODE_BANGLA) {
+        ibus_property_set_symbol(self->input_mode_prop, ibus_text_new_from_static_string("bn"));
+        ibus_property_set_label(self->input_mode_prop, ibus_text_new_from_static_string("Mode: বাংলা (Bangla)"));
+    } else {
+        ibus_property_set_symbol(self->input_mode_prop, ibus_text_new_from_static_string("en"));
+        ibus_property_set_label(self->input_mode_prop, ibus_text_new_from_static_string("Mode: English"));
+    }
+    ibus_engine_update_property(IBUS_ENGINE(self), self->input_mode_prop);
+}
+
+static void toggle_input_mode(BanglaLekhiIBusEngine *self) {
+    if (bangla_lekhi_engine_has_composition(self->core)) {
+        commit_current_composition(self, 0);
+    }
+    BanglaLekhiMode new_mode = bangla_lekhi_engine_toggle_mode(self->core);
+    update_input_mode_property(self);
+    g_message("Bangla Lekhi: Toggled mode to %s", new_mode == BANGLA_LEKHI_MODE_BANGLA ? "Bangla" : "English");
 }
 
 /* Helper: update pre-edit string and lookup table candidates */
@@ -527,11 +583,7 @@ static gboolean engine_process_key_event(IBusEngine *engine, guint keyval, guint
             ? has_ctrl && !has_shift && !has_alt
             : !has_ctrl && !has_alt);
     if (toggle_pressed) {
-        if (bangla_lekhi_engine_has_composition(self->core)) {
-            commit_current_composition(self, 0);
-        }
-        BanglaLekhiMode new_mode = bangla_lekhi_engine_toggle_mode(self->core);
-        g_message("Bangla Lekhi: Toggled mode to %s", new_mode == BANGLA_LEKHI_MODE_BANGLA ? "Bangla" : "English");
+        toggle_input_mode(self);
         return TRUE;
     }
 
@@ -668,7 +720,11 @@ static gboolean engine_process_key_event(IBusEngine *engine, guint keyval, guint
 }
 
 static void engine_focus_in(IBusEngine *engine) {
-    // Focus gained; do not reset silently if user was typing
+    BanglaLekhiIBusEngine *self = BANGLA_LEKHI_ENGINE(engine);
+    if (self->prop_list) {
+        ibus_engine_register_properties(engine, self->prop_list);
+        update_input_mode_property(self);
+    }
 }
 
 static void engine_focus_out(IBusEngine *engine) {
@@ -688,6 +744,10 @@ static void engine_reset(IBusEngine *engine) {
 static void engine_enable(IBusEngine *engine) {
     BanglaLekhiIBusEngine *self = BANGLA_LEKHI_ENGINE(engine);
     reset_engine_state(self);
+    if (self->prop_list) {
+        ibus_engine_register_properties(engine, self->prop_list);
+        update_input_mode_property(self);
+    }
     ibus_engine_get_surrounding_text(engine, NULL, NULL, NULL);
 }
 
@@ -697,6 +757,14 @@ static void engine_disable(IBusEngine *engine) {
         commit_current_composition(self, 0);
     }
     reset_engine_state(self);
+}
+
+static void engine_property_activate(IBusEngine *engine, const gchar *prop_name, guint prop_state) {
+    (void)prop_state;
+    BanglaLekhiIBusEngine *self = BANGLA_LEKHI_ENGINE(engine);
+    if (g_strcmp0(prop_name, "InputMode") == 0) {
+        toggle_input_mode(self);
+    }
 }
 
 static void engine_candidate_clicked(IBusEngine *engine, guint index, guint button, guint state) {

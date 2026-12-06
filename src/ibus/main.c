@@ -85,6 +85,8 @@ static int print_xml_and_exit(void) {
     printf("            <layout>default</layout>\n");
     printf("            <longname>Bangla Lekhi (Avro Phonetic)</longname>\n");
     printf("            <description>Native Bengali Phonetic Input Method for Linux</description>\n");
+    printf("            <symbol>bn</symbol>\n");
+    printf("            <icon_prop_key>InputMode</icon_prop_key>\n");
     printf("            <rank>99</rank>\n");
     printf("        </engine>\n");
     printf("    </engines>\n");

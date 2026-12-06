@@ -30,6 +30,10 @@ struct _BanglaLekhiIBusEngine {
     /* Candidate Lookup Table */
     IBusLookupTable *table;
 
+    /* Top-bar InputMode indicator property */
+    IBusPropList *prop_list;
+    IBusProperty *input_mode_prop;
+
     /* Auxiliary status and state */
     gboolean is_composing;
     gboolean alt_gr_active;

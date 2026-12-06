@@ -19,6 +19,8 @@
             <layout>us</layout>
             <longname>Bangla Lekhi (Avro Phonetic)</longname>
             <description>Native Bengali Phonetic Input Method for Linux</description>
+            <symbol>bn</symbol>
+            <icon_prop_key>InputMode</icon_prop_key>
             <rank>99</rank>
         </engine>
     </engines>
