@@ -7,7 +7,7 @@
     <version>1.0.0</version>
     <author>Bangla Lekhi Contributors</author>
     <license>GPL-3.0-or-later</license>
-    <homepage>https://github.com/bangla-lekhi</homepage>
+    <homepage>https://github.com/sakifistiak/bangla-lekhi</homepage>
     <textdomain>bangla-lekhi</textdomain>
     <engines>
         <engine>
@@ -15,7 +15,7 @@
             <language>bn</language>
             <license>GPL-3.0-or-later</license>
             <author>Bangla Lekhi Contributors</author>
-            <icon>/home/sakifistiak/.local/share/icons/hicolor/scalable/apps/bangla-lekhi.svg</icon>
+            <icon>/usr/share/icons/hicolor/scalable/apps/bangla-lekhi.svg</icon>
             <layout>us</layout>
             <longname>Bangla Lekhi (Avro Phonetic)</longname>
             <description>Native Bengali Phonetic Input Method for Linux</description>

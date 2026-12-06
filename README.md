@@ -26,11 +26,13 @@ Bangla Lekhi is a fast, native IBus input method engine for typing Bengali (Bang
 
 ## Quick Start
 
-### Install from .deb
+### Install from `.deb` (Recommended)
+
+Download `bangla-lekhi_1.0.0_amd64.deb` from [Releases](https://github.com/sakifistiak/bangla-lekhi/releases), then run:
 
 ```sh
-sudo dpkg -i bangla-lekhi_1.0.0_amd64.deb
-sudo apt-get install -f   # fix any missing deps
+sudo apt install ./bangla-lekhi_1.0.0_amd64.deb
+ibus restart
 ```
 
 ### Activate
@@ -90,7 +92,7 @@ sudo apt install cargo rustc libibus-1.0-dev python3-gi gir1.2-gtk-4.0 gir1.2-ad
 
 ```sh
 # Clone and build
-git clone <repo>
+git clone https://github.com/sakifistiak/bangla-lekhi.git
 cd bangla-lekhi
 
 # Set GnuTLS workaround (if needed on your system)

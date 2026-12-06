@@ -70,7 +70,8 @@ register-local: core engine install-settings
 	mkdir -p $(IBUS_COMPONENT_DIR)
 	install -m 755 $(BIN) $(LOCAL_BIN)/.bangla-lekhi-engine.new
 	mv -f $(LOCAL_BIN)/.bangla-lekhi-engine.new $(LOCAL_BIN)/bangla-lekhi-engine
-	sed 's|/usr/lib/bangla-lekhi/bangla-lekhi-engine|$(LOCAL_BIN)/bangla-lekhi-engine|g' \
+	sed -e 's|/usr/lib/bangla-lekhi/bangla-lekhi-engine|$(LOCAL_BIN)/bangla-lekhi-engine|g' \
+	    -e 's|/usr/share/icons/hicolor/scalable/apps/bangla-lekhi.svg|$(ICON_INSTALL_DIR)/bangla-lekhi.svg|g' \
 		data/ibus/bangla-lekhi.xml > $(IBUS_COMPONENT_DIR)/bangla-lekhi.xml
 	IBUS_COMPONENT_PATH="$(IBUS_COMPONENT_DIR):/usr/share/ibus/component" ibus write-cache
 	ibus restart || ibus start

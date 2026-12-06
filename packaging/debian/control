@@ -7,7 +7,7 @@ Depends: ibus (>= 1.5.30), libibus-1.0-5, python3 (>= 3.10), python3-gi, gir1.2-
 Recommends: fonts-noto-core | fonts-beng
 Section: utils
 Priority: optional
-Homepage: https://github.com/example/bangla-lekhi
+Homepage: https://github.com/sakifistiak/bangla-lekhi
 Description: Bangla Lekhi — Native Bengali phonetic input method for Linux
  Bangla Lekhi is a native IBus input method engine for typing Bengali
  (Bangla) using Avro-compatible phonetic transliteration on Linux.
